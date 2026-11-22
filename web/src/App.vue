@@ -6,39 +6,49 @@
         <h1 class="title">Amigo invisible</h1>
       </header>
 
-      <LoadingElf v-if="screen === 'loading'" />
-
-      <div v-else-if="screen === 'home'" class="stack">
+      <div v-if="screen === 'home'" class="stack">
         <div class="intro">
           Cada uno se apunta desde su móvil. El día señalado, a cada persona le aparece a quién tiene que regalar. Ni
           antes ni después.
         </div>
-        <button class="choice choice-primary" @click="goJoin('')">
+        <button class="choice choice-primary" @click="goJoin('', false)">
           <span class="choice-title">Tengo un código</span>
           <span>Me apunto al grupo de la familia, o vuelvo a entrar</span>
         </button>
         <button class="link-organizer" @click="screen = 'organizer'">Soy la organizadora</button>
       </div>
 
-      <OrganizerPanel
-        v-else-if="screen === 'organizer'"
-        @back="screen = 'home'"
-        @create="screen = 'create'"
-        @join="goJoin"
+      <!-- Ya entró alguien en este móvil: solo su PIN, o cambiar de usuario. -->
+      <UnlockScreen
+        v-else-if="screen === 'unlock' && remembered"
+        :key="remembered.member"
+        :remembered="remembered"
+        @unlocked="onUnlocked"
+        @switch="goJoin(remembered.code, true)"
+        @organizer="screen = 'organizer'"
       />
+
+      <OrganizerPanel v-else-if="screen === 'organizer'" @back="goStart" @create="screen = 'create'" @join="goJoin($event, false)" />
 
       <CreateGroup v-else-if="screen === 'create'" @back="screen = 'organizer'" @created="onCreated" />
 
       <GroupCreated
         v-else-if="screen === 'created' && created"
         :group="created"
-        @join="goJoin"
+        @join="goJoin($event, false)"
         @back="screen = 'organizer'"
       />
 
-      <JoinGroup v-else-if="screen === 'join'" :initial-code="joinCode" @back="screen = 'home'" @joined="onJoined" />
+      <JoinGroup
+        v-else-if="screen === 'join'"
+        :key="`${joinCode}-${codeKnown}`"
+        :initial-code="joinCode"
+        :code-known="codeKnown"
+        @back="goStart"
+        @joined="onJoined"
+      />
 
-      <MySpace v-else-if="screen === 'me' && session" :key="session.login" :session="session" @logout="logout" />
+      <MySpace v-else-if="screen === 'me' && session" :key="session.login" :session="session" @logout="lock" />
     </div>
   </div>
 
@@ -48,49 +58,36 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import LoadingElf from "./components/LoadingElf.vue";
-import { checkSession, type Group, type Session } from "./api";
+import type { Group, Session } from "./api";
 import CreateGroup from "./components/CreateGroup.vue";
 import ElvesDecor from "./components/ElvesDecor.vue";
 import GroupCreated from "./components/GroupCreated.vue";
 import JoinGroup from "./components/JoinGroup.vue";
 import MySpace from "./components/MySpace.vue";
 import OrganizerPanel from "./components/OrganizerPanel.vue";
+import UnlockScreen from "./components/UnlockScreen.vue";
 import UpdatePrompt from "./components/UpdatePrompt.vue";
 import { isValidCode, normalizeCode } from "./logic";
+import { readRemembered, writeRemembered, type RememberedUser } from "./remembered";
 
-type Screen = "loading" | "home" | "organizer" | "create" | "created" | "join" | "me";
+type Screen = "home" | "unlock" | "organizer" | "create" | "created" | "join" | "me";
 
-const SESSION_KEY = "amigo-invisible-sesion";
-
-const screen = ref<Screen>("loading");
+const remembered = ref<RememberedUser | null>(readRemembered());
+const screen = ref<Screen>(remembered.value ? "unlock" : "home");
+// La sesión solo vive en memoria: al cerrar la app hay que volver a poner el PIN.
 const session = ref<Session | null>(null);
 const created = ref<Group | null>(null);
 const joinCode = ref("");
+const codeKnown = ref(false);
 
-function readSession(): Session | null {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null") as Partial<Session> | null;
-    if (raw && typeof raw.code === "string" && typeof raw.member === "string" && typeof raw.login === "string") {
-      return { code: raw.code, member: raw.member, login: raw.login };
-    }
-  } catch {
-    // Sin localStorage (modo privado): se entra con nombre y PIN.
-  }
-  return null;
+/** El principio: el PIN del último usuario o, si no hay, la portada. */
+function goStart() {
+  screen.value = remembered.value ? "unlock" : "home";
 }
 
-function writeSession(value: Session | null) {
-  try {
-    if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value));
-    else localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Igual que arriba.
-  }
-}
-
-function goJoin(code: string) {
+function goJoin(code: string, known: boolean) {
   joinCode.value = code;
+  codeKnown.value = known && isValidCode(code);
   screen.value = "join";
 }
 
@@ -99,39 +96,27 @@ function onCreated(group: Group) {
   screen.value = "created";
 }
 
-function onJoined(value: Session) {
+function onJoined(value: Session, name: string) {
+  remembered.value = { code: value.code, member: value.member, name };
+  writeRemembered(remembered.value);
   session.value = value;
-  writeSession(value);
   screen.value = "me";
 }
 
-function logout() {
-  session.value = null;
-  writeSession(null);
-  screen.value = "home";
+function onUnlocked(value: Session) {
+  session.value = value;
+  screen.value = "me";
 }
 
-onMounted(async () => {
+/** «Salir»: vuelve a la pantalla del PIN. */
+function lock() {
+  session.value = null;
+  goStart();
+}
+
+onMounted(() => {
   // Un enlace con ?codigo=NAV-1234 abre «Apúntate» con el código puesto.
   const fromLink = normalizeCode(new URLSearchParams(window.location.search).get("codigo") ?? "");
-
-  const saved = readSession();
-  if (saved) {
-    try {
-      if (await checkSession(saved)) {
-        session.value = saved;
-        screen.value = "me";
-        return;
-      }
-      writeSession(null);
-    } catch {
-      // Sin conexión: se intenta igualmente; Firestore avisará.
-      session.value = saved;
-      screen.value = "me";
-      return;
-    }
-  }
-  if (isValidCode(fromLink)) goJoin(fromLink);
-  else screen.value = "home";
+  if (!remembered.value && isValidCode(fromLink)) goJoin(fromLink, false);
 });
 </script>

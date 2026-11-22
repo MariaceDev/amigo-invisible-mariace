@@ -159,10 +159,12 @@ export async function join(code: string, name: string, pin: string): Promise<Ses
   return { code, member: key, login };
 }
 
-/** Comprueba que una sesión guardada sigue valiendo. */
-export async function checkSession(session: Session): Promise<boolean> {
-  const access = await getDoc(loginRef(session.code, session.login));
-  return access.exists() && access.data().member === session.member;
+/** Volver a entrar con el usuario recordado en el móvil: solo el PIN. */
+export async function unlock(code: string, member: string, pin: string): Promise<Session> {
+  const login = await loginId(code, member, pin);
+  const access = await getDoc(loginRef(code, login));
+  if (!access.exists() || access.data().member !== member) throw new JoinError("PIN incorrecto. Prueba otra vez.");
+  return { code, member, login };
 }
 
 export function watchGroup(code: string, onChange: (group: Group | null) => void): Unsubscribe {
