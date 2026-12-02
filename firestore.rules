@@ -8,7 +8,7 @@ service cloud.firestore {
     // La organizadora: el uid de su cuenta de Google. El mismo que ADMIN_UID
     // en web/src/admin.ts.
     function isAdmin() {
-      return request.auth != null && request.auth.uid == 'PENDIENTE';
+      return request.auth != null && request.auth.uid == 'BYYx7RYZpUMfr1yNRSThbcY4kIz2';
     }
 
     match /groups/{code} {

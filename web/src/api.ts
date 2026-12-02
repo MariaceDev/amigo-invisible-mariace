@@ -26,7 +26,6 @@ import {
   serverTimestamp,
   Timestamp,
   updateDoc,
-  where,
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
@@ -96,9 +95,13 @@ export async function signOutOrganizer(): Promise<void> {
   await signOut(auth);
 }
 
-/** Los grupos de la organizadora, del más reciente al más antiguo. */
-export function watchMyGroups(uid: string, onChange: (groups: Group[]) => void): Unsubscribe {
-  return onSnapshot(query(collection(db, "groups"), where("adminId", "==", uid)), (snap) => {
+/**
+ * Todos los grupos, del más reciente al más antiguo. Solo la organizadora
+ * puede listarlos (firestore.rules); incluye los creados antes de que hubiera
+ * organizadora, que no tienen adminId.
+ */
+export function watchAllGroups(onChange: (groups: Group[]) => void): Unsubscribe {
+  return onSnapshot(collection(db, "groups"), (snap) => {
     const groups = snap.docs.map((d) => toGroup(d.id, d.data()));
     groups.sort((a, b) => b.revealAt.getTime() - a.revealAt.getTime());
     onChange(groups);

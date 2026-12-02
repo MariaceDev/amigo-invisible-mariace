@@ -4,4 +4,4 @@
  * `firestore.rules`, que tiene el mismo uid). Si cambia, cámbialo en los dos
  * sitios.
  */
-export const ADMIN_UID = "PENDIENTE";
+export const ADMIN_UID = "BYYx7RYZpUMfr1yNRSThbcY4kIz2";

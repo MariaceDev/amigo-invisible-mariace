@@ -26,6 +26,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
         navigateFallback: "/index.html",
+        // Paso único desde la versión que se actualizaba sola (ver el fichero).
+        importScripts: ["/sw-migrate.js"],
       },
     }),
   ],

@@ -44,11 +44,11 @@
 
     <section class="members">
       <div class="members-title">
-        <h2>Tus grupos</h2>
+        <h2>Grupos</h2>
         <span class="subtle" style="font-size: 15px">{{ groups.length }}</span>
       </div>
       <div v-if="!groups.length" class="member">
-        <span class="empty">Todavía no has creado ningún grupo.</span>
+        <span class="empty">Todavía no hay ningún grupo.</span>
       </div>
       <div v-for="group in groups" :key="group.code" class="member">
         <strong>{{ group.name }}</strong>
@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { User } from "firebase/auth";
-import { signInAsOrganizer, signOutOrganizer, watchMyGroups, watchUser, type Group } from "../api";
+import { signInAsOrganizer, signOutOrganizer, watchAllGroups, watchUser, type Group } from "../api";
 import { ADMIN_UID } from "../admin";
 import { formatReveal } from "../logic";
 import { useCopy } from "../useCopy";
@@ -109,7 +109,7 @@ watch(isAdmin, (admin) => {
   stopGroups?.();
   stopGroups = undefined;
   groups.value = [];
-  if (admin && user.value) stopGroups = watchMyGroups(user.value.uid, (list) => (groups.value = list));
+  if (admin && user.value) stopGroups = watchAllGroups((list) => (groups.value = list));
 });
 
 onMounted(() => {
