@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanPin,
+  countUnread,
+  fitSize,
+  formatMessageTime,
   drawPairs,
   formatCountdown,
   isValidCode,
@@ -81,5 +84,32 @@ describe("fechas", () => {
   it("lee los campos del formulario", () => {
     expect(revealFromInputs("2026-12-24", "20:00")?.getHours()).toBe(20);
     expect(revealFromInputs("", "20:00")).toBeNull();
+  });
+});
+
+describe("chat", () => {
+  it("hora del mensaje", () => {
+    const now = new Date(2026, 11, 3, 20, 0);
+    expect(formatMessageTime(new Date(2026, 11, 3, 18, 5), now)).toBe("18:05");
+    expect(formatMessageTime(new Date(2026, 11, 1, 9, 30), now)).toMatch(/^1 dic, 09:30$/);
+  });
+
+  it("no leídos: solo de otros y posteriores", () => {
+    const msgs = [
+      { member: "ana", createdAt: new Date(100) },
+      { member: "yo", createdAt: new Date(200) },
+      { member: "luis", createdAt: new Date(300) },
+    ];
+    expect(countUnread(msgs, "yo", 0)).toBe(2);
+    expect(countUnread(msgs, "yo", 150)).toBe(1);
+    expect(countUnread(msgs, "yo", 300)).toBe(0);
+  });
+});
+
+describe("fotos", () => {
+  it("reduce sin agrandar", () => {
+    expect(fitSize(4000, 3000, 1000)).toEqual({ width: 1000, height: 750 });
+    expect(fitSize(3000, 4000, 1000)).toEqual({ width: 750, height: 1000 });
+    expect(fitSize(400, 300, 1000)).toEqual({ width: 400, height: 300 });
   });
 });

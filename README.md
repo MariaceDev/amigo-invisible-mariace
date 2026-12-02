@@ -30,6 +30,8 @@ se despliega (necesitaría el plan Blaze).
 groups/{código}                 { name, revealAt, pairs: {clave: clave} | null, createdAt }
   members/{clave del nombre}    { name, wishes, joinedAt }
   logins/{hash}                 { member }
+  messages/{auto}               { member, text, image | null, createdAt }   ← chat
+  photos/{auto}                 { member, image, createdAt }                ← fotos de deseos
 ```
 
 - **Código** `NAV-1234`: es el id del grupo. Con él se lee el grupo; los
@@ -46,9 +48,19 @@ groups/{código}                 { name, revealAt, pairs: {clave: clave} | null,
   reglas solo dejan escribirlo **una vez** y **después de `revealAt`** (hora
   del servidor), y después del sorteo nadie más se puede apuntar.
 
+- **Chat y fotos**: en «Mi espacio» hay dos pestañas, *Deseos* y *Chat*. En
+  el chat se escribe y se mandan fotos; la pestaña avisa de los mensajes sin
+  leer. En la lista de deseos cada uno puede añadir hasta 6 fotos de regalos,
+  que salen también en la tarjeta de la revelación. Como el plan Spark no
+  incluye Cloud Storage, las fotos se reducen en el móvil a un JPEG de menos
+  de 800 KB (normalmente 100–200 KB) y se guardan en Firestore como
+  `data:` URL (`web/src/image.ts`).
+
 **Límite conocido** (por no usar servidor): los emparejamientos están en el
 documento del grupo y la app solo enseña el tuyo, pero alguien con
-conocimientos técnicos podría leerlos todos, o probar los 10.000 PIN. Para
+conocimientos técnicos podría leerlos todos, o probar los 10.000 PIN. Lo
+mismo con el chat y las fotos: las reglas comprueban que el autor está
+apuntado, pero no que sea quien dice ser. Para
 una familia vale; para algo más serio, el sorteo debería ir en una Cloud
 Function (plan Blaze).
 

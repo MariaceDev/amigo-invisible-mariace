@@ -6,6 +6,11 @@
 export const MIN_MEMBERS = 3;
 export const MAX_NAME_LENGTH = 40;
 export const MAX_WISHES_LENGTH = 1000;
+export const MAX_MESSAGE_LENGTH = 500;
+/** Fotos de regalos por persona en su lista de deseos. */
+export const MAX_WISH_PHOTOS = 6;
+/** Tope de una foto ya reducida (data URL). Firestore admite 1 MB por documento. */
+export const MAX_IMAGE_CHARS = 800_000;
 
 /** «nav-1234 » → «NAV-1234». */
 export function normalizeCode(raw: string): string {
@@ -106,4 +111,39 @@ export async function loginId(code: string, key: string, pin: string): Promise<s
   const bytes = new TextEncoder().encode(`${code}|${key}|${pin}`);
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Hora de un mensaje del chat: «18:05» si es de hoy, «3 dic, 18:05» si no. */
+export function formatMessageTime(date: Date, now: Date = new Date()): string {
+  const time = date.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === now.toDateString()) return time;
+  const day = date.toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "");
+  return `${day}, ${time}`;
+}
+
+/** Mensajes de otros posteriores a la última vez que se abrió el chat. */
+export function countUnread(
+  messages: { member: string; createdAt: Date }[],
+  me: string,
+  lastSeen: number,
+): number {
+  return messages.filter((m) => m.member !== me && m.createdAt.getTime() > lastSeen).length;
+}
+
+/**
+ * Lado más largo y calidad con que se reduce una foto, de más a menos, hasta
+ * que quepa en MAX_IMAGE_CHARS.
+ */
+export const IMAGE_STEPS: { size: number; quality: number }[] = [
+  { size: 1280, quality: 0.8 },
+  { size: 1080, quality: 0.72 },
+  { size: 900, quality: 0.65 },
+  { size: 720, quality: 0.6 },
+  { size: 560, quality: 0.55 },
+];
+
+/** Medidas para que el lado más largo sea como mucho `max`, sin agrandar. */
+export function fitSize(width: number, height: number, max: number): { width: number; height: number } {
+  const scale = Math.min(1, max / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }

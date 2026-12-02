@@ -4,6 +4,8 @@
  *   groups/{código}              { name, revealAt, pairs: {clave: clave} | null, adminId, createdAt }
  *     members/{clave del nombre} { name, wishes, joinedAt }
  *     logins/{hash}              { member }   ← hash de código + nombre + PIN
+ *     messages/{auto}            { member, text, image | null, createdAt }   ← el chat
+ *     photos/{auto}              { member, image, createdAt }   ← fotos de la lista de deseos
  *
  * El sorteo lo escribe el primer móvil que abre el grupo pasada la hora
  * (`drawIfDue`). Las reglas solo dejan escribirlo una vez y después de
@@ -11,10 +13,14 @@
  */
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import {
+  addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
+  limitToLast,
   onSnapshot,
+  orderBy,
   query,
   runTransaction,
   serverTimestamp,
@@ -25,7 +31,7 @@ import {
   type Unsubscribe,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
-import { cleanName, drawPairs, loginId, makeCode, MIN_MEMBERS, nameKey } from "./logic";
+import { cleanName, drawPairs, loginId, makeCode, MAX_MESSAGE_LENGTH, MIN_MEMBERS, nameKey } from "./logic";
 
 export type Group = {
   code: string;
@@ -38,6 +44,21 @@ export type Member = {
   id: string;
   name: string;
   wishes: string;
+};
+
+export type Message = {
+  id: string;
+  member: string;
+  text: string;
+  image: string | null;
+  createdAt: Date;
+};
+
+export type WishPhoto = {
+  id: string;
+  member: string;
+  image: string;
+  createdAt: Date;
 };
 
 export type Session = {
@@ -174,4 +195,69 @@ export async function drawIfDue(code: string, memberIds: string[]): Promise<void
     if (group.pairs || Date.now() < group.revealAt.getTime()) return;
     tx.update(groupRef(code), { pairs: drawPairs(memberIds) });
   });
+}
+
+// ---------- Chat ----------
+
+const MESSAGES_SHOWN = 200;
+
+/** Los últimos mensajes, del más antiguo al más reciente. */
+export function watchMessages(code: string, onChange: (messages: Message[]) => void): Unsubscribe {
+  const q = query(collection(db, "groups", code, "messages"), orderBy("createdAt"), limitToLast(MESSAGES_SHOWN));
+  return onSnapshot(q, (snap) => {
+    onChange(
+      snap.docs.map((d) => {
+        // Mientras el servidor no pone la hora, se usa la del móvil.
+        const data = d.data({ serverTimestamps: "estimate" });
+        return {
+          id: d.id,
+          member: String(data.member ?? ""),
+          text: String(data.text ?? ""),
+          image: typeof data.image === "string" ? data.image : null,
+          createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date(),
+        };
+      }),
+    );
+  });
+}
+
+export async function sendMessage(session: Session, text: string, image: string | null = null): Promise<void> {
+  const clean = text.trim().slice(0, MAX_MESSAGE_LENGTH);
+  if (!clean && !image) return;
+  await addDoc(collection(db, "groups", session.code, "messages"), {
+    member: session.member,
+    text: clean,
+    image,
+    createdAt: serverTimestamp(),
+  });
+}
+
+// ---------- Fotos de la lista de deseos ----------
+
+export function watchWishPhotos(code: string, onChange: (photos: WishPhoto[]) => void): Unsubscribe {
+  return onSnapshot(collection(db, "groups", code, "photos"), (snap) => {
+    const photos = snap.docs.map((d) => {
+      const data = d.data({ serverTimestamps: "estimate" });
+      return {
+        id: d.id,
+        member: String(data.member ?? ""),
+        image: String(data.image ?? ""),
+        createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : new Date(),
+      };
+    });
+    photos.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    onChange(photos);
+  });
+}
+
+export async function addWishPhoto(session: Session, image: string): Promise<void> {
+  await addDoc(collection(db, "groups", session.code, "photos"), {
+    member: session.member,
+    image,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function deleteWishPhoto(session: Session, id: string): Promise<void> {
+  await deleteDoc(doc(db, "groups", session.code, "photos", id));
 }

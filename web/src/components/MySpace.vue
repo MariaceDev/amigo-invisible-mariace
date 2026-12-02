@@ -27,7 +27,9 @@
       <div class="big-pill target-pill">{{ target.name }}</div>
       <div class="wishlist">
         <div class="wishlist-label">Su lista de deseos</div>
-        <div class="wishes">{{ target.wishes.trim() || "No ha pedido nada. Toca improvisar (o investigar)." }}</div>
+        <div v-if="target.wishes.trim()" class="wishes">{{ target.wishes }}</div>
+        <div v-else-if="!photosOf(target.id).length" class="wishes">No ha pedido nada. Toca improvisar (o investigar).</div>
+        <PhotoStrip :photos="photosOf(target.id)" @open="viewing = $event" />
       </div>
       <button class="btn-ghost" @click="shown = false">Ocultar</button>
     </section>
@@ -40,7 +42,19 @@
       Se necesitan al menos 3 personas apuntadas para hacer el sorteo.
     </div>
 
-    <section class="members">
+    <div class="tabs" role="tablist">
+      <button role="tab" :aria-selected="tab === 'wishes'" :class="{ active: tab === 'wishes' }" @click="tab = 'wishes'">
+        Deseos
+      </button>
+      <button role="tab" :aria-selected="tab === 'chat'" :class="{ active: tab === 'chat' }" @click="openChat">
+        Chat
+        <span v-if="unread" class="tab-badge">{{ unread > 99 ? "99+" : unread }}</span>
+      </button>
+    </div>
+
+    <ChatRoom v-if="tab === 'chat'" :session="session" :messages="messages" :members="members" />
+
+    <section v-if="tab === 'wishes'" class="members">
       <div class="members-title">
         <h2>Participantes y deseos</h2>
         <span class="subtle" style="font-size: 15px">{{ members.length }}</span>
@@ -59,17 +73,28 @@
           @input="queueSave"
           @blur="saveNow"
         />
+        <PhotoStrip
+          :photos="myPhotos"
+          removable
+          :can-add="myPhotos.length < MAX_WISH_PHOTOS"
+          :busy="uploading"
+          @open="viewing = $event"
+          @remove="removePhoto"
+          @add="addPhoto"
+        />
+        <div v-if="photoError" class="error">{{ photoError }}</div>
         <div class="hint" style="font-size: 13px">{{ saveLabel }}</div>
       </div>
 
       <div v-for="member in others" :key="member.id" class="member">
         <strong>{{ member.name }}</strong>
         <span v-if="member.wishes.trim()">{{ member.wishes }}</span>
-        <span v-else class="empty">Todavía no ha pedido nada</span>
+        <span v-else-if="!photosOf(member.id).length" class="empty">Todavía no ha pedido nada</span>
+        <PhotoStrip :photos="photosOf(member.id)" @open="viewing = $event" />
       </div>
     </section>
 
-    <section class="share">
+    <section v-if="tab === 'wishes'" class="share">
       <div style="font-size: 15px">¿Falta alguien? Pásale el código:</div>
       <div class="share-row">
         <span class="share-code">{{ group.code }}</span>
@@ -79,14 +104,33 @@
   </div>
 
   <ConfettiBurst v-if="burst" :key="burst" />
+  <ImageViewer v-if="viewing" :src="viewing" @close="viewing = null" />
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { drawIfDue, saveWishes, watchGroup, watchMembers, type Group, type Member, type Session } from "../api";
-import { formatCountdown, formatReveal, MIN_MEMBERS } from "../logic";
+import {
+  addWishPhoto,
+  deleteWishPhoto,
+  drawIfDue,
+  saveWishes,
+  watchGroup,
+  watchMembers,
+  watchMessages,
+  watchWishPhotos,
+  type Group,
+  type Member,
+  type Message,
+  type Session,
+  type WishPhoto,
+} from "../api";
+import { ImageError, shrinkImage } from "../image";
+import { countUnread, formatCountdown, formatReveal, MAX_WISH_PHOTOS, MIN_MEMBERS } from "../logic";
 import { useCopy } from "../useCopy";
+import ChatRoom from "./ChatRoom.vue";
 import ConfettiBurst from "./ConfettiBurst.vue";
+import ImageViewer from "./ImageViewer.vue";
+import PhotoStrip from "./PhotoStrip.vue";
 
 const props = defineProps<{ session: Session }>();
 const emit = defineEmits<{ logout: [] }>();
@@ -104,6 +148,78 @@ const open = computed(() => !!group.value && now.value >= group.value.revealAt.g
 const target = computed(() => {
   const id = group.value?.pairs?.[props.session.member];
   return id ? (members.value.find((m) => m.id === id) ?? null) : null;
+});
+
+// ---------- Fotos de los regalos ----------
+
+const photos = ref<WishPhoto[]>([]);
+const viewing = ref<string | null>(null);
+const uploading = ref(false);
+const photoError = ref("");
+
+const myPhotos = computed(() => photosOf(props.session.member));
+function photosOf(id: string): WishPhoto[] {
+  return photos.value.filter((p) => p.member === id);
+}
+
+async function addPhoto(file: File) {
+  uploading.value = true;
+  photoError.value = "";
+  try {
+    await addWishPhoto(props.session, await shrinkImage(file));
+  } catch (err) {
+    photoError.value = err instanceof ImageError ? err.message : "No se ha podido subir la foto. Revisa la conexión.";
+  } finally {
+    uploading.value = false;
+  }
+}
+
+async function removePhoto(id: string) {
+  if (!confirm("¿Quitar esta foto de tu lista?")) return;
+  photoError.value = "";
+  try {
+    await deleteWishPhoto(props.session, id);
+  } catch {
+    photoError.value = "No se ha podido quitar la foto. Revisa la conexión.";
+  }
+}
+
+// ---------- Chat y mensajes sin leer ----------
+
+const tab = ref<"wishes" | "chat">("wishes");
+const messages = ref<Message[]>([]);
+const seenKey = `amigo-invisible-chat-visto-${props.session.code}-${props.session.member}`;
+
+function readSeen(): number {
+  try {
+    return Number(localStorage.getItem(seenKey) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+const lastSeen = ref(readSeen());
+
+function markSeen() {
+  const last = messages.value.at(-1)?.createdAt.getTime() ?? Date.now();
+  lastSeen.value = Math.max(lastSeen.value, last);
+  try {
+    localStorage.setItem(seenKey, String(lastSeen.value));
+  } catch {
+    // Sin localStorage: el aviso se reinicia al recargar.
+  }
+}
+
+const unread = computed(() =>
+  tab.value === "chat" ? 0 : countUnread(messages.value, props.session.member, lastSeen.value),
+);
+
+function openChat() {
+  tab.value = "chat";
+  markSeen();
+}
+
+watch(messages, () => {
+  if (tab.value === "chat") markSeen();
 });
 
 // ---------- Lista de deseos: se guarda sola ----------
@@ -159,6 +275,8 @@ function reveal() {
 
 let stopGroup: (() => void) | undefined;
 let stopMembers: (() => void) | undefined;
+let stopMessages: (() => void) | undefined;
+let stopPhotos: (() => void) | undefined;
 let ticker: ReturnType<typeof setInterval> | undefined;
 
 onMounted(() => {
@@ -167,6 +285,8 @@ onMounted(() => {
     else group.value = g;
   });
   stopMembers = watchMembers(props.session.code, (list) => (members.value = list));
+  stopMessages = watchMessages(props.session.code, (list) => (messages.value = list));
+  stopPhotos = watchWishPhotos(props.session.code, (list) => (photos.value = list));
   ticker = setInterval(() => {
     now.value = Date.now();
     void tryDraw();
@@ -177,6 +297,8 @@ onBeforeUnmount(() => {
   void saveNow();
   stopGroup?.();
   stopMembers?.();
+  stopMessages?.();
+  stopPhotos?.();
   clearInterval(ticker);
 });
 </script>

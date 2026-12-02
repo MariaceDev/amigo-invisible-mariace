@@ -60,6 +60,42 @@ service cloud.firestore {
           && request.resource.data.wishes.size() <= 1000;
       }
 
+      // Una foto ya reducida en el móvil (JPEG en data URL, menos de 800 KB).
+      function isPhoto(value) {
+        return value is string
+          && value.size() <= 800000
+          && value.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+      }
+
+      function isMember(key) {
+        return key is string
+          && exists(/databases/$(database)/documents/groups/$(code)/members/$(key));
+      }
+
+      // Chat del grupo: lo lee todo el grupo; los mensajes no se editan ni se borran.
+      match /messages/{id} {
+        allow read: if true;
+        allow update, delete: if false;
+        allow create: if request.resource.data.keys().hasOnly(['member', 'text', 'image', 'createdAt'])
+          && isMember(request.resource.data.member)
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 500
+          && (request.resource.data.image == null || isPhoto(request.resource.data.image))
+          && (request.resource.data.text.size() > 0 || request.resource.data.image != null)
+          && request.resource.data.createdAt == request.time;
+      }
+
+      // Fotos de los regalos que cada uno pide. Se pueden quitar.
+      match /photos/{id} {
+        allow read: if true;
+        allow update: if false;
+        allow delete: if true;
+        allow create: if request.resource.data.keys().hasOnly(['member', 'image', 'createdAt'])
+          && isMember(request.resource.data.member)
+          && isPhoto(request.resource.data.image)
+          && request.resource.data.createdAt == request.time;
+      }
+
       // Accesos: el id es el hash de código + nombre + PIN. Se puede comprobar
       // si uno existe (sabiendo los tres), pero no listarlos.
       match /logins/{id} {
