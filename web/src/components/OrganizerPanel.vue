@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!ready" class="loading">Cargando…</div>
+  <LoadingElf v-if="!ready" />
 
   <!-- Sin entrar: solo el botón de Google. -->
   <section v-else-if="!user" class="card">
@@ -65,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import LoadingElf from "./LoadingElf.vue";
 import type { User } from "firebase/auth";
 import { signInAsOrganizer, signOutOrganizer, watchAllGroups, watchUser, type Group } from "../api";
 import { ADMIN_UID } from "../admin";

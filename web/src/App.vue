@@ -6,7 +6,7 @@
         <h1 class="title">Amigo invisible</h1>
       </header>
 
-      <div v-if="screen === 'loading'" class="loading">Cargando…</div>
+      <LoadingElf v-if="screen === 'loading'" />
 
       <div v-else-if="screen === 'home'" class="stack">
         <div class="intro">
@@ -48,6 +48,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import LoadingElf from "./components/LoadingElf.vue";
 import { checkSession, type Group, type Session } from "./api";
 import CreateGroup from "./components/CreateGroup.vue";
 import ElvesDecor from "./components/ElvesDecor.vue";

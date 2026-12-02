@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!group" class="loading">Cargando el grupo…</div>
+  <LoadingElf v-if="!group" text="Cargando el grupo…" />
 
   <div v-else class="stack">
     <div class="me-header">
@@ -112,6 +112,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import LoadingElf from "./LoadingElf.vue";
 import {
   addWishPhoto,
   deleteWishPhoto,

@@ -9,6 +9,8 @@ export default defineComponent({
   props: {
     walk: { type: Boolean, default: false },
     wave: { type: Boolean, default: false },
+    /** Baile irlandés: brazos pegados al cuerpo y patadas alternas. */
+    dance: { type: Boolean, default: false },
     scale: { type: Number, default: 1 },
     hat: { type: String, default: "#BC4749" },
     tunic: { type: String, default: "#6A994E" },
@@ -35,7 +37,11 @@ export default defineComponent({
           width: 9,
           height: 30,
           transformOrigin: "top center",
-          animation: props.walk ? `${anim} .45s ease-in-out infinite` : "none",
+          animation: props.dance
+            ? `${anim === "legA" ? "irishA" : "irishB"} .9s ease-in-out infinite`
+            : props.walk
+              ? `${anim} .45s ease-in-out infinite`
+              : "none",
         },
         d({ inset: 0, background: stripes, borderRadius: 3, border: "1px solid #386641" }),
         d({
@@ -81,8 +87,9 @@ export default defineComponent({
         [
           leg(19, "legA"),
           leg(33, "legB"),
-          arm(6, 25),
-          arm(45, -25, props.wave ? "wave 1s ease-in-out infinite" : undefined),
+          // Bailando, los brazos van rectos y pegados al cuerpo.
+          props.dance ? arm(9, 6) : arm(6, 25),
+          props.dance ? arm(42, -6) : arm(45, -25, props.wave ? "wave 1s ease-in-out infinite" : undefined),
           d({
             top: 50,
             left: 11,
