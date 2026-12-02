@@ -11,12 +11,16 @@ export default defineComponent({
     wave: { type: Boolean, default: false },
     /** Baile irlandés: brazos pegados al cuerpo y patadas alternas. */
     dance: { type: Boolean, default: false },
+    /** Forcejea: patalea y agita los brazos. */
+    struggle: { type: Boolean, default: false },
+    /** Cara de enfado: cejas fruncidas, boca hacia abajo y colorado. */
+    angry: { type: Boolean, default: false },
     scale: { type: Number, default: 1 },
     hat: { type: String, default: "#BC4749" },
     tunic: { type: String, default: "#6A994E" },
   },
   setup(props) {
-    const skin = "#F4C9A3";
+    const skin = props.angry ? "#F2A98F" : "#F4C9A3";
     const stripes = "repeating-linear-gradient(180deg,#BC4749 0 4px,#fff 4px 8px)";
     const px = (style: Record<string, string | number>): CSSProperties => {
       const out: Record<string, string> = {};
@@ -37,7 +41,9 @@ export default defineComponent({
           width: 9,
           height: 30,
           transformOrigin: "top center",
-          animation: props.dance
+          animation: props.struggle
+            ? `${anim} .18s ease-in-out infinite`
+            : props.dance
             ? `${anim === "legA" ? "irishA" : "irishB"} .9s ease-in-out infinite`
             : props.walk
               ? `${anim} .45s ease-in-out infinite`
@@ -88,8 +94,16 @@ export default defineComponent({
           leg(19, "legA"),
           leg(33, "legB"),
           // Bailando, los brazos van rectos y pegados al cuerpo.
-          props.dance ? arm(9, 6) : arm(6, 25),
-          props.dance ? arm(42, -6) : arm(45, -25, props.wave ? "wave 1s ease-in-out infinite" : undefined),
+          props.struggle
+            ? arm(6, 25, "flailL .3s ease-in-out infinite")
+            : props.dance
+              ? arm(9, 6)
+              : arm(6, 25),
+          props.struggle
+            ? arm(45, -25, "flailR .3s ease-in-out infinite .15s")
+            : props.dance
+              ? arm(42, -6)
+              : arm(45, -25, props.wave ? "wave 1s ease-in-out infinite" : undefined),
           d({
             top: 50,
             left: 11,
@@ -104,21 +118,39 @@ export default defineComponent({
           d({ top: 29, left: 5, width: 13, height: 12, background: skin, clipPath: "polygon(0 0,100% 40%,100% 100%)" }),
           d({ top: 29, left: 42, width: 13, height: 12, background: skin, clipPath: "polygon(100% 0,0 40%,0 100%)" }),
           d({ top: 22, left: 14, width: 32, height: 31, borderRadius: "50%", background: skin }),
-          d({ top: 31, left: 19, width: 8, height: 2, background: "#386641", transform: "rotate(18deg)", borderRadius: 2 }),
-          d({ top: 31, left: 33, width: 8, height: 2, background: "#386641", transform: "rotate(-18deg)", borderRadius: 2 }),
+          d({
+            top: props.angry ? 32 : 31,
+            left: 19,
+            width: 8,
+            height: props.angry ? 3 : 2,
+            background: "#386641",
+            transform: `rotate(${props.angry ? 32 : 18}deg)`,
+            borderRadius: 2,
+          }),
+          d({
+            top: props.angry ? 32 : 31,
+            left: 33,
+            width: 8,
+            height: props.angry ? 3 : 2,
+            background: "#386641",
+            transform: `rotate(${props.angry ? -32 : -18}deg)`,
+            borderRadius: 2,
+          }),
           d({ top: 35, left: 22, width: 4, height: 5, borderRadius: "50%", background: "#2b2b2b", animation: "blink 4s infinite" }),
           d({ top: 35, left: 34, width: 4, height: 5, borderRadius: "50%", background: "#2b2b2b", animation: "blink 4s infinite" }),
-          d({ top: 41, left: 17, width: 6, height: 4, borderRadius: "50%", background: "#E79A8E" }),
-          d({ top: 41, left: 37, width: 6, height: 4, borderRadius: "50%", background: "#E79A8E" }),
-          d({
-            top: 41,
-            left: 25,
-            width: 12,
-            height: 6,
-            borderBottom: "2px solid #8a3a33",
-            borderRadius: "0 0 10px 6px",
-            transform: "rotate(-8deg)",
-          }),
+          d({ top: 41, left: 17, width: 6, height: 4, borderRadius: "50%", background: props.angry ? "#D9534F" : "#E79A8E" }),
+          d({ top: 41, left: 37, width: 6, height: 4, borderRadius: "50%", background: props.angry ? "#D9534F" : "#E79A8E" }),
+          props.angry
+            ? d({ top: 45, left: 25, width: 10, height: 5, borderTop: "2px solid #8a3a33", borderRadius: "10px 10px 0 0" })
+            : d({
+                top: 41,
+                left: 25,
+                width: 12,
+                height: 6,
+                borderBottom: "2px solid #8a3a33",
+                borderRadius: "0 0 10px 6px",
+                transform: "rotate(-8deg)",
+              }),
           d({
             top: -12,
             left: 14,

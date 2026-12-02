@@ -821,6 +821,8 @@ h2 {
 .composer {
   position: sticky;
   bottom: 0;
+  /* Por encima del elfo que pasea, para que no tape los botones. */
+  z-index: 41;
   margin-top: 10px;
   padding: 10px 0 max(10px, env(safe-area-inset-bottom));
   background: var(--cream);
@@ -1004,6 +1006,40 @@ h2 {
   line-height: 1;
 }
 
+/* El elfo que pasea por abajo y se puede lanzar. */
+.walking-elf {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60px;
+  height: 112px;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  will-change: transform;
+}
+
+.walking-elf.grabbed {
+  cursor: grabbing;
+}
+
+.walking-elf-hop {
+  animation: hop 0.45s ease-in-out infinite;
+}
+
+.walking-elf-struggle {
+  animation: struggle 0.22s ease-in-out infinite;
+}
+
+.walking-elf .walking-elf-bubble {
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 1;
+}
+
 .elf-bubble {
   position: absolute;
   top: -6px;
@@ -1034,6 +1070,7 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .fx,
+  .walking-elf,
   .confetti {
     display: none;
   }
@@ -1107,6 +1144,19 @@ h2 {
   0%, 50%, 80%, 100% { transform: rotate(0); }
   65% { transform: rotate(-60deg); }
   90% { transform: rotate(10deg); }
+}
+/* Forcejeo del elfo agarrado. */
+@keyframes struggle {
+  0%, 100% { transform: rotate(-10deg) translateX(-2px); }
+  50% { transform: rotate(10deg) translateX(2px); }
+}
+@keyframes flailL {
+  0%, 100% { transform: rotate(40deg); }
+  50% { transform: rotate(150deg); }
+}
+@keyframes flailR {
+  0%, 100% { transform: rotate(-40deg); }
+  50% { transform: rotate(-150deg); }
 }
 @keyframes blink {
   0%, 92%, 100% { transform: scaleY(1); }

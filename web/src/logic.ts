@@ -147,3 +147,65 @@ export function fitSize(width: number, height: number, max: number): { width: nu
   const scale = Math.min(1, max / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
+
+// ---------- El elfo que se puede lanzar ----------
+
+export type Flight = { x: number; y: number; vx: number; vy: number };
+export type Box = { width: number; floor: number; elfWidth: number };
+
+export const GRAVITY = 2200; // px/s²
+const WALL_BOUNCE = 0.6;
+const FLOOR_BOUNCE = 0.45;
+const FLOOR_FRICTION = 0.8;
+/** Por debajo de esta velocidad vertical, al tocar el suelo se queda en él. */
+const LAND_SPEED = 160;
+export const MAX_THROW = 3000; // px/s
+
+/** Velocidad del lanzamiento a partir de los últimos puntos del dedo. */
+export function throwVelocity(points: { x: number; y: number; t: number }[]): { vx: number; vy: number } {
+  const last = points.at(-1);
+  if (!last) return { vx: 0, vy: 0 };
+  // El punto más antiguo de los últimos 100 ms.
+  const first = points.find((p) => last.t - p.t <= 100) ?? last;
+  const dt = (last.t - first.t) / 1000;
+  if (dt <= 0) return { vx: 0, vy: 0 };
+  const clamp = (v: number) => Math.max(-MAX_THROW, Math.min(MAX_THROW, v));
+  return { vx: clamp((last.x - first.x) / dt), vy: clamp((last.y - first.y) / dt) };
+}
+
+/**
+ * Un paso de vuelo: gravedad y rebotes en las paredes, el techo y el suelo.
+ * `landed` cuando ya está en el suelo y casi sin velocidad vertical.
+ */
+export function stepFlight(f: Flight, dt: number, box: Box): Flight & { landed: boolean } {
+  let { x, y, vx, vy } = f;
+  vy += GRAVITY * dt;
+  x += vx * dt;
+  y += vy * dt;
+
+  const maxX = box.width - box.elfWidth;
+  if (x < 0) {
+    x = 0;
+    vx = Math.abs(vx) * WALL_BOUNCE;
+  } else if (x > maxX) {
+    x = maxX;
+    vx = -Math.abs(vx) * WALL_BOUNCE;
+  }
+  if (y < 0) {
+    y = 0;
+    vy = Math.abs(vy) * WALL_BOUNCE;
+  }
+
+  let landed = false;
+  if (y >= box.floor) {
+    y = box.floor;
+    if (Math.abs(vy) < LAND_SPEED) {
+      vy = 0;
+      landed = true;
+    } else {
+      vy = -Math.abs(vy) * FLOOR_BOUNCE;
+      vx *= FLOOR_FRICTION;
+    }
+  }
+  return { x, y, vx, vy, landed };
+}

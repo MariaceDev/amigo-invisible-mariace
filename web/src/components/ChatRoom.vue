@@ -33,7 +33,8 @@
         </svg>
       </label>
       <!-- La foto elegida va dentro de la caja de escribir, encima del texto. -->
-      <div class="composer-box">
+      <!-- data-elf-floor: el elfo que pasea camina por encima de la caja. -->
+      <div class="composer-box" data-elf-floor>
         <div v-if="pending || preparing" class="composer-preview">
           <span v-if="preparing" class="composer-preparing">Preparando la foto…</span>
           <div v-else-if="pending" class="composer-thumb">

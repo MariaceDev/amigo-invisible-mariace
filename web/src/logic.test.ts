@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   cleanPin,
   countUnread,
+  stepFlight,
+  throwVelocity,
   fitSize,
   formatMessageTime,
   drawPairs,
@@ -111,5 +113,42 @@ describe("fotos", () => {
     expect(fitSize(4000, 3000, 1000)).toEqual({ width: 1000, height: 750 });
     expect(fitSize(3000, 4000, 1000)).toEqual({ width: 750, height: 1000 });
     expect(fitSize(400, 300, 1000)).toEqual({ width: 400, height: 300 });
+  });
+});
+
+describe("elfo lanzable", () => {
+  const box = { width: 360, floor: 600, elfWidth: 60 };
+
+  it("velocidad del lanzamiento con los últimos 100 ms", () => {
+    const pts = [
+      { x: 0, y: 0, t: 0 },
+      { x: 100, y: 500, t: 400 },
+      { x: 150, y: 450, t: 450 },
+      { x: 200, y: 400, t: 500 },
+    ];
+    expect(throwVelocity(pts)).toEqual({ vx: 1000, vy: -1000 });
+    expect(throwVelocity([])).toEqual({ vx: 0, vy: 0 });
+    expect(throwVelocity([{ x: 0, y: 0, t: 0 }, { x: 9999, y: 0, t: 10 }]).vx).toBe(3000);
+  });
+
+  it("rebota en la pared y no se sale de la pantalla", () => {
+    const f = stepFlight({ x: 290, y: 100, vx: 2000, vy: 0 }, 0.05, box);
+    expect(f.x).toBe(300);
+    expect(f.vx).toBeLessThan(0);
+  });
+
+  it("acaba aterrizando", () => {
+    let f = { x: 100, y: 0, vx: 800, vy: -1500 };
+    let landed = false;
+    for (let i = 0; i < 2000 && !landed; i++) {
+      const next = stepFlight(f, 1 / 60, box);
+      landed = next.landed;
+      f = next;
+      expect(f.x).toBeGreaterThanOrEqual(0);
+      expect(f.x).toBeLessThanOrEqual(300);
+      expect(f.y).toBeLessThanOrEqual(600);
+    }
+    expect(landed).toBe(true);
+    expect(f.y).toBe(600);
   });
 });

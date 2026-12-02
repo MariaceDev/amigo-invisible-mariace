@@ -1,5 +1,6 @@
 <template>
-  <!-- Decoración: no se puede tocar (pointer-events: none). Va dentro de
+  <!-- Decoración: no se puede tocar (pointer-events: none), salvo el elfo
+       que pasea por abajo. Va dentro de
        marcos que recortan lo que se sale, para que en el móvil no haya
        scroll horizontal. -->
   <div class="fx-frame fx-frame-fixed">
@@ -21,11 +22,8 @@
     </div>
   </div>
 
-  <div class="fx" style="bottom: 2px; left: -70px; animation: walk 22s linear 2s infinite">
-    <div style="animation: hop 0.45s ease-in-out infinite">
-      <ElfFigure walk :scale="0.7" />
-    </div>
-  </div>
+  <!-- Este sí se puede tocar: se arrastra y se lanza con el dedo. -->
+  <WalkingElf />
   </div>
 
   <div class="fx-frame fx-frame-top">
@@ -53,4 +51,5 @@
 
 <script setup lang="ts">
 import ElfFigure from "./ElfFigure";
+import WalkingElf from "./WalkingElf.vue";
 </script>
