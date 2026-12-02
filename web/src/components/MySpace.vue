@@ -97,7 +97,8 @@
       </div>
     </section>
 
-    <section v-if="tab === 'wishes'" class="share">
+    <!-- Después del sorteo ya no se puede apuntar nadie: no se ofrece el código. -->
+    <section v-if="tab === 'wishes' && !group.pairs" class="share">
       <div style="font-size: 15px">¿Falta alguien? Pásale el código:</div>
       <div class="share-row">
         <span class="share-code">{{ group.code }}</span>

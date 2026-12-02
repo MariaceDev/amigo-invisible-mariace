@@ -55,7 +55,8 @@
         <span>{{ group.pairs ? "Sorteo hecho" : "Revelación" }}: {{ formatReveal(group.revealAt) }}</span>
         <div class="share-row" style="margin-top: 4px">
           <span class="share-code" style="font-size: 20px">{{ group.code }}</span>
-          <button class="btn-small" @click="copy(group.code)">Copiar</button>
+          <!-- Con el sorteo hecho ya no se apunta nadie: no hay nada que compartir. -->
+          <button v-if="!group.pairs" class="btn-small" @click="copy(group.code)">Copiar</button>
           <button class="btn-small" @click="emit('join', group.code)">Entrar</button>
         </div>
       </div>
