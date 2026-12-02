@@ -1,5 +1,8 @@
 <template>
-  <!-- Decoración: no se puede tocar (pointer-events: none). -->
+  <!-- Decoración: no se puede tocar (pointer-events: none). Va dentro de
+       marcos que recortan lo que se sale, para que en el móvil no haya
+       scroll horizontal. -->
+  <div class="fx-frame fx-frame-fixed">
   <div class="fx" style="left: 0; top: 38%">
     <div style="animation: peekL 11s ease-in-out infinite; transform-origin: left center">
       <ElfFigure wave :scale="0.8" />
@@ -23,6 +26,9 @@
       <ElfFigure walk :scale="0.7" />
     </div>
   </div>
+  </div>
+
+  <div class="fx-frame fx-frame-top">
 
   <div
     class="fx"
@@ -41,6 +47,7 @@
     <div style="margin-top: -24px">
       <ElfFigure wave :scale="0.65" hat="#6A994E" tunic="#386641" />
     </div>
+  </div>
   </div>
 </template>
 

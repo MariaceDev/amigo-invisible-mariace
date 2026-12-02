@@ -56,6 +56,12 @@ groups/{código}                 { name, revealAt, pairs: {clave: clave} | null,
   de 800 KB (normalmente 100–200 KB) y se guardan en Firestore como
   `data:` URL (`web/src/image.ts`).
 
+- **Actualizaciones de la PWA**: cuando se publica una versión nueva, a quien
+  tiene la app instalada le sale el aviso «¡Hay una versión nueva!» al abrirla,
+  al volver a ella desde segundo plano, o cada 30 minutos si la tiene abierta.
+  Con «Actualizar ahora» se recarga con la versión nueva; con «Más tarde» el
+  aviso vuelve la próxima vez que entre (`web/src/components/UpdatePrompt.vue`).
+
 **Límite conocido** (por no usar servidor): los emparejamientos están en el
 documento del grupo y la app solo enseña el tuyo, pero alguien con
 conocimientos técnicos podría leerlos todos, o probar los 10.000 PIN. Lo

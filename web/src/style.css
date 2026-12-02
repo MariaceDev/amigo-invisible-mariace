@@ -13,8 +13,17 @@
   box-sizing: border-box;
 }
 
+/* En el móvil no puede haber scroll horizontal: los elfos decorativos se
+   asoman por los bordes y se recortan. «clip» (no «hidden») para que la barra
+   del chat siga pegada abajo (position: sticky). */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
+  overflow-wrap: break-word;
   background: var(--cream);
   font-family: "Bricolage Grotesque", system-ui, sans-serif;
   color: var(--hunter);
@@ -534,6 +543,15 @@ h2 {
 
 /* ---------- Pestañas ---------- */
 
+.tabs-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: -8px -4px 0;
+  padding: max(8px, env(safe-area-inset-top)) 4px 8px;
+  background: var(--cream);
+}
+
 .tabs {
   display: flex;
   gap: 6px;
@@ -778,13 +796,56 @@ h2 {
   gap: 8px;
 }
 
-.composer textarea {
+.composer-box {
   flex: 1;
-  min-height: 46px;
-  max-height: 140px;
+  min-width: 0;
   border: 2px solid var(--hunter);
   border-radius: 14px;
-  padding: 11px 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+}
+
+.composer-box:focus-within {
+  border-color: var(--sage);
+}
+
+.composer-preview {
+  padding: 10px 10px 0;
+}
+
+.composer-thumb {
+  position: relative;
+  display: inline-block;
+}
+
+.composer-thumb img {
+  display: block;
+  width: 84px;
+  height: 84px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.composer-thumb .photo-remove {
+  top: -6px;
+  right: -6px;
+}
+
+.composer-preparing {
+  font-size: 14px;
+  color: var(--sage);
+  font-weight: 600;
+}
+
+.composer textarea {
+  width: 100%;
+  min-height: 42px;
+  max-height: 140px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  padding: 10px 12px;
   color: var(--hunter);
   resize: none;
   outline: none;
@@ -825,7 +886,83 @@ h2 {
   opacity: 0.5;
 }
 
+/* ---------- Aviso de versión nueva ---------- */
+
+.update-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(20, 35, 24, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.update-card {
+  width: 100%;
+  max-width: 380px;
+  background: #fff;
+  border: 2px solid var(--hunter);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  padding: 24px 22px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  animation: pop 0.45s ease-out;
+}
+
+.update-gift {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.update-card h2 {
+  font-size: 24px;
+}
+
+.update-card p {
+  margin: 0 0 6px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.update-card .btn-primary {
+  flex: none;
+}
+
+.update-later {
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--sage);
+  font-weight: 700;
+}
+
 /* ---------- Elfos y confeti ---------- */
+
+/* Marcos de la decoración: recortan lo que se sale de la pantalla. */
+.fx-frame {
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 40;
+}
+
+.fx-frame-fixed {
+  position: fixed;
+  inset: 0;
+}
+
+/* El adorno que cuelga arriba se va con la página al bajar. */
+.fx-frame-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 160px;
+}
 
 .fx {
   position: fixed;

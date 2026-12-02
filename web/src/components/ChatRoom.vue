@@ -23,8 +23,8 @@
     <div v-if="error" class="error">{{ error }}</div>
 
     <form class="composer" @submit.prevent="send">
-      <label class="composer-photo" :class="{ busy: sending }" aria-label="Enviar una foto">
-        <input type="file" accept="image/*" hidden :disabled="sending" @change="onPick" />
+      <label class="composer-photo" :class="{ busy: sending || preparing }" aria-label="Añadir una foto">
+        <input type="file" accept="image/*" hidden :disabled="sending || preparing" @change="onPick" />
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <path
             fill="currentColor"
@@ -32,15 +32,32 @@
           />
         </svg>
       </label>
-      <textarea
-        v-model="text"
-        rows="1"
-        :maxlength="MAX_MESSAGE_LENGTH"
-        placeholder="Escribe un mensaje…"
-        enterkeyhint="send"
-        @keydown.enter.exact.prevent="send"
-      />
-      <button class="composer-send" type="submit" :disabled="sending || !text.trim()" aria-label="Enviar">➤</button>
+      <!-- La foto elegida va dentro de la caja de escribir, encima del texto. -->
+      <div class="composer-box">
+        <div v-if="pending || preparing" class="composer-preview">
+          <span v-if="preparing" class="composer-preparing">Preparando la foto…</span>
+          <div v-else-if="pending" class="composer-thumb">
+            <img :src="pending" alt="Foto que vas a enviar" />
+            <button type="button" class="photo-remove" aria-label="Quitar la foto" @click="pending = null">✕</button>
+          </div>
+        </div>
+        <textarea
+          v-model="text"
+          rows="1"
+          :maxlength="MAX_MESSAGE_LENGTH"
+          :placeholder="pending ? 'Añade un comentario…' : 'Escribe un mensaje…'"
+          enterkeyhint="send"
+          @keydown.enter.exact.prevent="send"
+        />
+      </div>
+      <button
+        class="composer-send"
+        type="submit"
+        :disabled="sending || preparing || (!text.trim() && !pending)"
+        aria-label="Enviar"
+      >
+        ➤
+      </button>
     </form>
 
     <ImageViewer v-if="viewing" :src="viewing" @close="viewing = null" />
@@ -61,6 +78,9 @@ const text = ref("");
 const sending = ref(false);
 const error = ref("");
 const viewing = ref<string | null>(null);
+/** Foto elegida y ya reducida, a la espera de que se pulse Enviar. */
+const pending = ref<string | null>(null);
+const preparing = ref(false);
 const end = ref<HTMLElement | null>(null);
 
 function nameOf(id: string): string {
@@ -88,14 +108,19 @@ function dayLabel(date: Date): string {
 
 async function send() {
   const value = text.value.trim();
-  if (!value || sending.value) return;
+  const image = pending.value;
+  if ((!value && !image) || sending.value || preparing.value) return;
   sending.value = true;
   error.value = "";
   try {
-    await sendMessage(props.session, value);
+    // Lo que haya escrito va como pie de foto.
+    await sendMessage(props.session, value, image);
     text.value = "";
+    pending.value = null;
   } catch {
-    error.value = "No se ha podido enviar. Revisa la conexión.";
+    error.value = image
+      ? "No se ha podido enviar la foto. Revisa la conexión."
+      : "No se ha podido enviar. Revisa la conexión.";
   } finally {
     sending.value = false;
   }
@@ -106,16 +131,14 @@ async function onPick(e: Event) {
   const file = input.files?.[0];
   input.value = "";
   if (!file) return;
-  sending.value = true;
+  preparing.value = true;
   error.value = "";
   try {
-    // Lo que haya escrito va como pie de foto.
-    await sendMessage(props.session, text.value, await shrinkImage(file));
-    text.value = "";
+    pending.value = await shrinkImage(file);
   } catch (err) {
-    error.value = err instanceof ImageError ? err.message : "No se ha podido enviar la foto. Revisa la conexión.";
+    error.value = err instanceof ImageError ? err.message : "No se ha podido preparar la foto. Prueba con otra.";
   } finally {
-    sending.value = false;
+    preparing.value = false;
   }
 }
 

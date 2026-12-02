@@ -6,10 +6,12 @@ export default defineConfig({
   plugins: [
     vue(),
     // PWA: se instala en el móvil («Añadir a pantalla de inicio»). El service
-    // worker solo existe en el build y se actualiza solo.
+    // worker solo existe en el build. Cuando hay versión nueva no se cambia
+    // sola: la app enseña un aviso para actualizar (UpdatePrompt.vue).
     VitePWA({
-      registerType: "autoUpdate",
-      injectRegister: "auto",
+      registerType: "prompt",
+      // Lo registra UpdatePrompt.vue con virtual:pwa-register/vue.
+      injectRegister: false,
       pwaAssets: { config: true, overrideManifestIcons: true },
       manifest: {
         name: "Amigo invisible",

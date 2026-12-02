@@ -43,6 +43,7 @@
   </div>
 
   <ElvesDecor />
+  <UpdatePrompt />
 </template>
 
 <script setup lang="ts">
@@ -54,6 +55,7 @@ import GroupCreated from "./components/GroupCreated.vue";
 import JoinGroup from "./components/JoinGroup.vue";
 import MySpace from "./components/MySpace.vue";
 import OrganizerPanel from "./components/OrganizerPanel.vue";
+import UpdatePrompt from "./components/UpdatePrompt.vue";
 import { isValidCode, normalizeCode } from "./logic";
 
 type Screen = "loading" | "home" | "organizer" | "create" | "created" | "join" | "me";

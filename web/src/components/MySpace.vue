@@ -42,14 +42,17 @@
       Se necesitan al menos 3 personas apuntadas para hacer el sorteo.
     </div>
 
-    <div class="tabs" role="tablist">
-      <button role="tab" :aria-selected="tab === 'wishes'" :class="{ active: tab === 'wishes' }" @click="tab = 'wishes'">
-        Deseos
-      </button>
-      <button role="tab" :aria-selected="tab === 'chat'" :class="{ active: tab === 'chat' }" @click="openChat">
-        Chat
-        <span v-if="unread" class="tab-badge">{{ unread > 99 ? "99+" : unread }}</span>
-      </button>
+    <!-- Siempre a mano: se queda arriba al bajar por la página. -->
+    <div ref="tabsBar" class="tabs-bar">
+      <div class="tabs" role="tablist">
+        <button role="tab" :aria-selected="tab === 'wishes'" :class="{ active: tab === 'wishes' }" @click="openWishes">
+          Deseos
+        </button>
+        <button role="tab" :aria-selected="tab === 'chat'" :class="{ active: tab === 'chat' }" @click="openChat">
+          Chat
+          <span v-if="unread" class="tab-badge">{{ unread > 99 ? "99+" : unread }}</span>
+        </button>
+      </div>
     </div>
 
     <ChatRoom v-if="tab === 'chat'" :session="session" :messages="messages" :members="members" />
@@ -108,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   addWishPhoto,
   deleteWishPhoto,
@@ -213,9 +216,24 @@ const unread = computed(() =>
   tab.value === "chat" ? 0 : countUnread(messages.value, props.session.member, lastSeen.value),
 );
 
+const tabsBar = ref<HTMLElement | null>(null);
+
 function openChat() {
   tab.value = "chat";
   markSeen();
+}
+
+/** Al volver a los deseos, se ven desde el principio de la lista. */
+function openWishes() {
+  if (tab.value === "wishes") return;
+  tab.value = "wishes";
+  void nextTick(() => {
+    const bar = tabsBar.value;
+    const first = bar?.nextElementSibling;
+    if (!bar || !first) return;
+    const hidden = bar.offsetHeight - first.getBoundingClientRect().top;
+    if (hidden > 0) window.scrollBy({ top: -hidden });
+  });
 }
 
 watch(messages, () => {
