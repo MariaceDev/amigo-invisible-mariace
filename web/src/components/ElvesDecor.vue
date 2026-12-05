@@ -1,28 +1,9 @@
 <template>
-  <!-- Decoración: no se puede tocar (pointer-events: none), salvo el elfo
-       que pasea por abajo. Va dentro de
-       marcos que recortan lo que se sale, para que en el móvil no haya
-       scroll horizontal. -->
+  <!-- Decoración: dos elfos. El que cuelga de arriba no se puede tocar
+       (pointer-events: none); el que pasea por abajo se arrastra y se lanza
+       con el dedo. Van dentro de marcos que recortan lo que se sale, para
+       que en el móvil no haya scroll horizontal. -->
   <div class="fx-frame fx-frame-fixed">
-  <div class="fx" style="left: 0; top: 38%">
-    <div style="animation: peekL 11s ease-in-out infinite; transform-origin: left center">
-      <ElfFigure wave :scale="0.8" />
-    </div>
-    <div class="elf-bubble" style="left: 54px; animation: bubL 11s ease-in-out 0s infinite">
-      Psst… ¿a quién te ha tocado?
-    </div>
-  </div>
-
-  <div class="fx" style="right: 0; top: 62%">
-    <div style="animation: peekR 11s ease-in-out 3s infinite; transform-origin: right center">
-      <ElfFigure hat="#386641" tunic="#BC4749" :scale="0.8" />
-    </div>
-    <div class="elf-bubble" style="right: 54px; animation: bubL 11s ease-in-out 3.8s infinite">
-      ¡Yo no he visto nada!
-    </div>
-  </div>
-
-  <!-- Este sí se puede tocar: se arrastra y se lanza con el dedo. -->
   <WalkingElf />
   </div>
 

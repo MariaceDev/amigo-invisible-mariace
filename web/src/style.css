@@ -1086,20 +1086,6 @@ h2 {
   0% { transform: translate3d(0, -10vh, 0) rotate(0); }
   100% { transform: translate3d(var(--dx), 110vh, 0) rotate(var(--r)); }
 }
-@keyframes peekL {
-  0%, 62%, 100% { transform: translateX(-110%) rotate(70deg); }
-  70%, 88% { transform: translateX(-18%) rotate(70deg); }
-  78% { transform: translateX(-14%) rotate(58deg); }
-}
-@keyframes peekR {
-  0%, 55%, 100% { transform: translateX(110%) rotate(-70deg) scaleX(-1); }
-  63%, 85% { transform: translateX(18%) rotate(-70deg) scaleX(-1); }
-  72% { transform: translateX(14%) rotate(-58deg) scaleX(-1); }
-}
-@keyframes bubL {
-  0%, 70%, 88%, 100% { opacity: 0; transform: scale(0.6); }
-  74%, 84% { opacity: 1; transform: scale(1); }
-}
 @keyframes walk {
   0% { left: -70px; }
   45% { left: calc(100% + 10px); }
